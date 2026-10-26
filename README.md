@@ -1262,9 +1262,19 @@ especially after any change to the scoring pipeline.
 | `npm run inspect -w backend -- "<name or username>"` | Print one athlete's full readiness breakdown |
 | `npm run verify-roster -w backend` | Check every athlete's readiness pipeline for NaN/out-of-range/thrown errors |
 | `npm run create-account -w backend -- --email you@example.com [--make-super-admin]` | Provision (or reset the password for) one real account with a fresh random password, printed once — see [`scripts/create-account.ts`](backend/scripts/create-account.ts). `--make-super-admin` grants the system-wide admin role (coach accounts only) — the only way to grant it, on purpose, no self-service path. For a real deployment's database rather than your local one, prefix with `DATABASE_URL="..."` (the database's public/proxy connection string, not its internal one) |
+| `npm run list-users -w backend` | Read-only: list every account (and flag any demo↔real roster cross-links) — handy before any cleanup. Needs `DATABASE_URL`; for a deployment, the database's public/proxy connection string |
+| `npm run seed-demo -w backend` | (Re)build the demo roster for screenshots/videos — see [Demo data](#demo-data) |
 | `npm run prisma:migrate -w backend` | Apply Prisma migrations |
 | `npm run prisma:seed -w backend` | Reseed coaches, athletes, rosters, and sample invites |
 | `npm run prisma:seed:real-roster -w backend` | Additively seed the 81-athlete anonymized real-mileage dataset |
+
+## Demo data
+
+`npm run seed-demo -w backend` (re)builds one demo coach (`coach.demo`) and 20 demo athletes (`demo.<first>.<last>`, all `@relaydemo.example`) with ~12 weeks of check-ins and runs anchored to *today*, so the Brief, the Board, and every athlete view look current. It writes **raw inputs only** — check-ins, runs, injuries, coach notes, roster links — and the app's real scoring pipeline computes every score, status, and trend from them; nothing is hard-coded. The roster is scripted to cover every state the UI can show: Back off / Ease back / Fresh, return protocol, an active injury, a brand-new athlete still "building" a baseline, spotty check-ins, an athlete who opted in to seeing their own score, and one tuned "story" athlete (Maya Chen: ACWR 1.42, readiness 13).
+
+- **Re-run it the day you record.** Workload numbers (ACWR, acute/chronic load) are computed live relative to *when someone opens the page*, so they decay toward 1.0 a few days after the seed, and again once the server's UTC day rolls over (~7pm Central). The seed prints the real numbers it produced.
+- **Demo accounts only.** It touches nothing but accounts whose email ends in `@relaydemo.example` — existing ones keep their id and password (only their data is replaced); missing ones need `DEMO_PASSWORD` set. Any non-localhost database also requires `--yes-remote`, so it can't hit production by accident.
+- Against a deployment: `DEMO_PASSWORD=... DATABASE_URL="<public/proxy URL>" npm run seed-demo -w backend -- --yes-remote`.
 
 ## Testing
 
