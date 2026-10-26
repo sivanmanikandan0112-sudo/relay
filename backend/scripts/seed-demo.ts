@@ -37,6 +37,10 @@
 //   npm run seed-demo -w backend                      (local database)
 //   DEMO_PASSWORD=... DATABASE_URL=... npm run seed-demo -w backend -- --yes-remote
 //
+// Optional --reset-passwords also sets every demo account's password to
+// DEMO_PASSWORD (demo accounts only), so one shared login works across the
+// whole roster for a recording. Without it, existing accounts keep theirs.
+//
 // Anything other than a localhost database requires --yes-remote, so this
 // can never run against production by accident.
 import bcrypt from "bcryptjs";
@@ -659,7 +663,13 @@ async function main() {
       assertDemoEmail(found.email, `username ${username}`);
       return prisma.user.update({
         where: { id: found.id },
-        data: { firstName: first, lastName: last, role, onboardingCompletedAt: found.onboardingCompletedAt ?? now },
+        data: {
+          firstName: first,
+          lastName: last,
+          role,
+          onboardingCompletedAt: found.onboardingCompletedAt ?? now,
+          ...(args.includes("--reset-passwords") ? { passwordHash: await newPasswordHash() } : {}),
+        },
       });
     }
     return prisma.user.create({
