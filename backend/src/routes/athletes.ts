@@ -223,6 +223,7 @@ athletesRouter.get("/:id/stats", async (req, res) => {
       acwr: breakdown.acwr,
       risk: breakdown.risk,
       status: breakdown.status,
+      notes: breakdown.notes,
     },
   });
 });

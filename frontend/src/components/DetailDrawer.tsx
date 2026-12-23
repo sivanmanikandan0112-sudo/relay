@@ -8,6 +8,7 @@ import {
   type Run,
   type WellnessEntry,
 } from "../lib/api";
+import { ScoreNotes } from "./ScoreNotes";
 import { STATUS_COLOR, STATUS_LABEL, dataConfidence, scoreIsMeaningful } from "../lib/status";
 import { formatDuration, formatShortDate, initials, todayKey, withinLastDays } from "../lib/format";
 import { NoteModal } from "./NoteModal";
@@ -188,6 +189,8 @@ export function DetailDrawer({ athleteId, onClose, onRemoved, onChanged }: Detai
               ⚠ {confidence.detail}
             </div>
           )}
+
+          <ScoreNotes notes={athleteStats?.workload.notes} withDetail />
 
           {athleteStats && <AthleteStats stats={athleteStats.stats} />}
           {athleteStats && <WorkloadAnalysis workload={athleteStats.workload} />}

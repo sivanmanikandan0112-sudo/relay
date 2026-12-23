@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
 import { app, loginAs } from "./helpers.js";
-import { assignRoster, createAthlete, createCoach, resetDb } from "../testDb.js";
+import { assignRoster, createAthlete, createCoach, daysAgo, resetDb } from "../testDb.js";
 import { prisma } from "../../src/lib/prisma.js";
+import { recomputeReadiness } from "../../src/lib/scoring.js";
 
 beforeEach(async () => {
   await resetDb();
@@ -116,5 +117,34 @@ describe("PATCH /api/brief/:id/talked-to", () => {
     expect(res.status).toBe(200);
     const row = res.body.find((r: { id: string }) => r.id === score.id);
     expect(row.talkedToAt).not.toBeNull();
+  });
+});
+
+describe("GET /api/brief score notes", () => {
+  it("captions an athlete whose runs stopped, only on the current week, and matches the drawer without changing the score", async () => {
+    const coach = await createCoach({ username: "coach.notes", firstName: "Notes", lastName: "Coach" });
+    const { athlete } = await createAthlete({ username: "ath.notes", firstName: "Quiet", lastName: "Runner", squad: "GIRLS" });
+    await assignRoster(coach.id, athlete.id);
+    for (let d = 40; d >= 7; d -= 1) {
+      await prisma.trainingLoad.create({
+        data: { athleteId: athlete.id, runType: "Easy", distanceMiles: 5, durationMin: 45, rpe: 4, load: 180, date: daysAgo(d) },
+      });
+    }
+    await recomputeReadiness(athlete.id);
+    const score = await latestScore(athlete.id);
+    const token = await loginAs("coach.notes");
+    const get = (path: string) => request(app).get(path).set("Authorization", `Bearer ${token}`);
+
+    const res = await get(`/api/brief?week=${score.week}&year=${score.year}`);
+    expect(res.status).toBe(200);
+    expect(res.body[0].score).toBe(score.score);
+    expect(res.body[0].notes.map((n: { label: string }) => n.label)).toEqual(["No runs logged in 7 days"]);
+
+    const stats = await get(`/api/athletes/${athlete.id}/stats`);
+    expect(stats.body.workload.notes).toEqual(res.body[0].notes);
+
+    await prisma.readinessScore.update({ where: { id: score.id }, data: { year: score.year - 1 } });
+    const past = await get(`/api/brief?week=${score.week}&year=${score.year - 1}`);
+    expect(past.body[0].notes).toEqual([]);
   });
 });

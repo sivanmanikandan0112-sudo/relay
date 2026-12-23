@@ -82,6 +82,78 @@ function drivingSignalClause(first: string, driver: DrivingSignal): string {
   }
 }
 
+// z at or above this means a signal is far outside this athlete's normal on
+// its own (for load, an ACWR of about 1.36 or higher).
+export const HIGH_SIGNAL_Z = 2;
+// Days without a logged run before a score is captioned. Long enough that a
+// normal weekend or a couple of rest days never triggers it.
+export const NO_RUNS_NOTE_DAYS = 5;
+
+/** The heaviest-contributing signal at or above HIGH_SIGNAL_Z, if any. */
+function highSignal(z: SignalBreakdown): Exclude<DrivingSignal, null> | null {
+  const high = (
+    [
+      ["load", z.zLoad ?? 0, COMPOSITE_WEIGHTS.load],
+      ["effortCost", z.zEffortCost ?? 0, COMPOSITE_WEIGHTS.effortCost],
+      ["wellDaily", z.zWellDaily ?? 0, COMPOSITE_WEIGHTS.wellDaily],
+    ] as const
+  )
+    .filter(([, value]) => value >= HIGH_SIGNAL_Z)
+    .sort((a, b) => b[1] * b[2] - a[1] * a[2]);
+  return high.length > 0 ? high[0][0] : null;
+}
+
+const HIGH_SIGNAL_LABEL: Record<Exclude<DrivingSignal, null>, string> = {
+  load: "Training load well above normal",
+  effortCost: "Easy runs feel much harder than normal",
+  wellDaily: "Check-ins well below normal",
+};
+
+export interface ScoreNote {
+  kind: "no-runs" | "high-signal";
+  label: string;
+  detail: string;
+}
+
+/**
+ * Coach-facing captions for a score that could mislead on its own. These
+ * never change the score or status:
+ *  - "no-runs": with no runs logged, load decays and the score drifts up. We
+ *    can't tell a rest from a forgotten log, so it says what's missing
+ *    rather than claiming they didn't run.
+ *  - "high-signal": the blend lets a good signal offset a bad one, so a
+ *    score short of "Back off" can hide one signal that's very high.
+ * Skipped for injured/return-protocol athletes (fewer runs are expected) and
+ * before there's enough history for the score to mean anything.
+ */
+export function scoreNotes(input: {
+  status: ReadinessStatus;
+  hasEnoughHistory: boolean;
+  daysSinceLastRun: number | null; // null = none within the load lookback
+  signals: SignalBreakdown;
+}): ScoreNote[] {
+  const { status, hasEnoughHistory, daysSinceLastRun, signals } = input;
+  if (!hasEnoughHistory || status === "INJURED" || status === "RETURN_PROTOCOL") return [];
+
+  const notes: ScoreNote[] = [];
+  const high = highSignal(signals);
+  if (high && status !== "BACK_OFF") {
+    notes.push({
+      kind: "high-signal",
+      label: HIGH_SIGNAL_LABEL[high],
+      detail: "This one signal is high enough to check on, even though the overall score isn't at Back off.",
+    });
+  }
+  if (daysSinceLastRun === null || daysSinceLastRun >= NO_RUNS_NOTE_DAYS) {
+    notes.push({
+      kind: "no-runs",
+      label: daysSinceLastRun === null ? "No runs logged recently" : `No runs logged in ${daysSinceLastRun} days`,
+      detail: "Without logged runs the score can look fresher than it really is. They may have run and not logged it.",
+    });
+  }
+  return notes;
+}
+
 /**
  * One human sentence per athlete, coach-facing. The headline clause
  * names whichever of load/effort-cost/wellness is actually driving the
@@ -113,7 +185,11 @@ export function plainSignal(fullName: string, status: ReadinessStatus, signals: 
       return `${drivingSignalClause(first, driver)}${mood} — worth a real check-in this week.`;
     case "EASE_BACK":
       return `${drivingSignalClause(first, driver)}${mood}; keep an eye on them and maybe soften the next hard day.`;
-    default:
+    default: {
+      // Don't call someone "steady" while one signal is far off their normal.
+      const high = highSignal(signals);
+      if (high) return `${drivingSignalClause(first, high)}, but the rest of their numbers are holding up.`;
       return `${first} is steady — efforts match paces and how they feel is right around their normal.`;
+    }
   }
 }

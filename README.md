@@ -783,6 +783,14 @@ Status is score-driven, except an injury always overrides it:
 | `RETURN_PROTOCOL` | On return-to-run protocol | active `RECOVERING` injury |
 | `INJURED` | Out, held out of load tracking | active `ACTIVE` injury |
 
+Two coach-facing captions sit next to the score when it could mislead on its own (`scoreNotes` in
+[`lib/readiness.ts`](backend/src/lib/readiness.ts)). They never change the score or status, and are
+skipped for injured/return-protocol athletes and for anyone still building a baseline:
+
+- **No runs logged in N days** (5 or more) — load decays without logged runs, so the score drifts up.
+- **One signal well off normal** (`z ≥ 2`) while the status is short of `BACK_OFF` — the blend lets a
+  good signal offset a bad one, so an overall score can hide a load spike.
+
 The score is the real pipeline derived in [`docs/math-behind-relay.md`](docs/math-behind-relay.md),
 implemented end to end in [`lib/math.ts`](backend/src/lib/math.ts) (pure, unit-tested formulas —
 see [`lib/math.test.ts`](backend/src/lib/math.test.ts), each test checked against the notes' own

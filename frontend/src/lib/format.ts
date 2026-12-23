@@ -1,20 +1,21 @@
 /**
- * ISO-8601 week number for a date (weeks run Mon-Sun; the week containing
- * a year's first Thursday is week 1) -- mirrors the backend's own
- * lib/math.ts currentIsoWeek (that one also returns the week-year, since
- * ReadinessScore rows are keyed on both; this one only needs the week
- * number, since every caller here already calls date.getFullYear()
- * separately for the year half). Was previously copy-pasted identically
+ * ISO-8601 week and week-year for a date (weeks run Mon-Sun; the week
+ * containing a year's first Thursday is week 1) -- mirrors the backend's own
+ * lib/math.ts currentIsoWeek, which ReadinessScore rows are keyed on. Always
+ * use this `year` with this `week`, never date.getFullYear(): Jan 1-3, 2027
+ * belong to week 53 of 2026, so pairing them with the calendar year asks for
+ * a week that doesn't exist and the Brief/Board come back empty. Was previously copy-pasted identically
  * into Brief.tsx, Layout.tsx, and Dashboard.tsx -- harmless while all
  * three agreed, but a real drift risk the moment only one of them ever
  * got touched.
  */
-export function currentIsoWeek(date: Date): number {
+export function currentIsoWeek(date: Date): { week: number; year: number } {
   const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
   const dayNum = d.getUTCDay() || 7;
   d.setUTCDate(d.getUTCDate() + 4 - dayNum);
   const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  const week = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  return { week, year: d.getUTCFullYear() };
 }
 
 export function initials(name: string): string {

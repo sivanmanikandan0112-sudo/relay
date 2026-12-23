@@ -314,6 +314,11 @@ describe("calendar: currentIsoWeek", () => {
     expect(dec31.year).toBe(2026); // ISO week-year, not calendar year
   });
 
+  it("keeps Jan 1-3, 2027 in week 53 of 2026", () => {
+    for (const day of [1, 2, 3]) expect(currentIsoWeek(new Date(2027, 0, day))).toEqual({ week: 53, year: 2026 });
+    expect(currentIsoWeek(new Date(2027, 0, 4))).toEqual({ week: 1, year: 2027 });
+  });
+
   it("advances by exactly one week, seven days later", () => {
     const week1 = currentIsoWeek(new Date(2026, 7, 3));
     const week2 = currentIsoWeek(new Date(2026, 7, 10));

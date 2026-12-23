@@ -113,7 +113,7 @@ export function Layout() {
           <div className="week-indicator">
             <span className="week-dot" />
             <span>
-              Week {currentIsoWeek(now)} · {monthLabel}
+              Week {currentIsoWeek(now).week} · {monthLabel}
             </span>
           </div>
           {user?.isSuperAdmin && (

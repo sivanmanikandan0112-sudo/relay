@@ -7,6 +7,7 @@ import { Sparkline } from "../components/Sparkline";
 import { DetailDrawer } from "../components/DetailDrawer";
 import { NoteModal } from "../components/NoteModal";
 import { MatchingSection } from "../components/MatchingSection";
+import { ScoreNotes } from "../components/ScoreNotes";
 
 const SQUAD_LABEL: Record<Squad["name"], string> = { GIRLS: "Girls", BOYS: "Boys" };
 
@@ -18,8 +19,7 @@ export function Brief() {
   const [detailFor, setDetailFor] = useState<string | null>(null);
   const [noteFor, setNoteFor] = useState<{ id: string; name: string } | null>(null);
 
-  const week = currentIsoWeek(new Date());
-  const year = new Date().getFullYear();
+  const { week, year } = currentIsoWeek(new Date());
 
   function refresh() {
     if (!squadId) return;
@@ -43,7 +43,9 @@ export function Brief() {
   // athletes are expected to look "off" and steady ones need no action.
   const flagged = scores.filter((s) => s.status === "BACK_OFF" || s.status === "EASE_BACK");
   const briefList = flagged.slice(0, 4);
-  const steadyCount = scores.filter((s) => s.status === "FRESH").length;
+  // Fresh by score, but with a caption saying not to take that at face value.
+  const watchList = scores.filter((s) => s.status === "FRESH" && (s.notes?.length ?? 0) > 0);
+  const steadyCount = scores.filter((s) => s.status === "FRESH").length - watchList.length;
   const protocolCount = scores.filter((s) => s.status === "RETURN_PROTOCOL").length;
   const injuredCount = scores.filter((s) => s.status === "INJURED").length;
 
@@ -62,7 +64,7 @@ export function Brief() {
 
       {error && <p className="error">{error}</p>}
 
-      {scores.length > 0 && briefList.length === 0 && (
+      {scores.length > 0 && briefList.length === 0 && watchList.length === 0 && (
         <div className="brief-none">
           <span style={{ fontSize: 22, color: "#4ea373" }}>✓</span>
           <div style={{ fontSize: 14.5, color: "#c9e6d0", lineHeight: 1.5 }}>
@@ -109,6 +111,8 @@ export function Brief() {
                     ⚠ {confidence.label === "Building" ? confidence.label : `Settling in — ${confidence.label}`}
                   </div>
                 )}
+                {/* The summary right below already names a high signal. */}
+                <ScoreNotes notes={s.notes?.filter((n) => n.kind !== "high-signal")} withDetail />
                 <div className="brief-plain">{s.summary}</div>
                 <div className="brief-actions">
                   <button className="btn-primary" onClick={() => setNoteFor({ id: s.athleteId, name: s.athlete.name })}>
@@ -123,6 +127,18 @@ export function Brief() {
           );
         })}
       </div>
+
+      {watchList.length > 0 && (
+        <div className="brief-watch">
+          <div className="eyebrow-mono">FRESH, BUT WORTH A LOOK</div>
+          {watchList.map((s) => (
+            <button className="brief-watch-row" key={s.id} onClick={() => setDetailFor(s.athleteId)}>
+              <span className="name">{s.athlete.name}</span>
+              <ScoreNotes notes={s.notes} />
+            </button>
+          ))}
+        </div>
+      )}
 
       {scores.length > 0 && (
         <div className="brief-stats-row">

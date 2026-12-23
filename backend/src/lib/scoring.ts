@@ -1,6 +1,7 @@
 import type { ReadinessStatus } from "@prisma/client";
 import { prisma } from "./prisma.js";
-import { plainSignal, resolveStatus } from "./readiness.js";
+import { localDayKey } from "./date.js";
+import { plainSignal, resolveStatus, scoreNotes, type ScoreNote } from "./readiness.js";
 import {
   ACUTE_LAMBDA,
   CHRONIC_LAMBDA,
@@ -62,6 +63,7 @@ export interface ReadinessBreakdown {
   summary: string;
   activeInjury: boolean;
   recoveringInjury: boolean;
+  notes: ScoreNote[]; // coach-facing captions, never part of the score
 }
 
 /**
@@ -152,12 +154,16 @@ export async function computeReadinessBreakdown(athleteId: string, now: Date = n
   const score = Math.max(0, Math.min(100, Math.round(readiness)));
   const band = bandForReadiness(score);
   const status = resolveStatus(band, activeInjury, recoveringInjury);
-  const summary = plainSignal(
-    athlete.name,
-    status,
-    { zLoad: zLoadValue, zEffortCost: zEffortCostValue, zWellDaily: zWellDailyValue },
-    recentWellDaily ?? 3.5
-  );
+  const signals = { zLoad: zLoadValue, zEffortCost: zEffortCostValue, zWellDaily: zWellDailyValue };
+  const summary = plainSignal(athlete.name, status, signals, recentWellDaily ?? 3.5);
+
+  // Calendar days as Central time sees them, not a raw 24h count, so the
+  // number matches what a coach would count on their fingers.
+  const lastRun = loadHistory[loadHistory.length - 1];
+  const daysSinceLastRun = lastRun
+    ? Math.round((localDayKey(now).getTime() - localDayKey(lastRun.date).getTime()) / 86400000)
+    : null;
+  const notes = scoreNotes({ status, hasEnoughHistory, daysSinceLastRun, signals });
 
   return {
     athleteId,
@@ -184,6 +190,7 @@ export async function computeReadinessBreakdown(athleteId: string, now: Date = n
     summary,
     activeInjury,
     recoveringInjury,
+    notes,
   };
 }
 

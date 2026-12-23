@@ -291,6 +291,14 @@ export interface AthleteStats {
 
 export type DataPhase = "building" | "partial" | "complete";
 
+// A caption for a score that could mislead on its own -- see scoreNotes in
+// backend/src/lib/readiness.ts, which decides when each one applies.
+export interface ScoreNote {
+  kind: "no-runs" | "high-signal";
+  label: string;
+  detail: string;
+}
+
 export interface Workload {
   daysTracked: number;
   phase: DataPhase;
@@ -301,6 +309,8 @@ export interface Workload {
   acwr: number;
   risk: number;
   status: ReadinessStatus;
+  // Optional: the frontend can deploy moments before the backend does.
+  notes?: ScoreNote[];
 }
 
 export interface AthleteStatsResponse {
@@ -327,6 +337,8 @@ export interface ReadinessScoreRecord {
 
 export interface ReadinessScore extends ReadinessScoreRecord {
   athlete: Athlete & { readinessScores: ReadinessScoreRecord[] };
+  // Optional: the frontend can deploy moments before the backend does.
+  notes?: ScoreNote[];
 }
 
 export interface Injury {

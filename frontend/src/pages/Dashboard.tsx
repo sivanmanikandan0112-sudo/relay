@@ -6,6 +6,7 @@ import { currentIsoWeek, initials } from "../lib/format";
 import { DetailDrawer } from "../components/DetailDrawer";
 import { NoteModal } from "../components/NoteModal";
 import { BarChart } from "../components/BarChart";
+import { ScoreNotes } from "../components/ScoreNotes";
 
 const SQUAD_LABEL: Record<Squad["name"], string> = { GIRLS: "Girls", BOYS: "Boys" };
 
@@ -36,10 +37,10 @@ export function Dashboard() {
 
   function refresh() {
     if (!squadId) return;
-    const now = new Date();
+    const { week, year } = currentIsoWeek(new Date());
     setError(null);
     api
-      .brief(currentIsoWeek(now), now.getFullYear(), squadId)
+      .brief(week, year, squadId)
       .then(setScores)
       .catch((e) => setError(e instanceof Error ? e.message : "Couldn't load the board"));
     // A failure here only loses the small check-in-rate card, not the
@@ -157,6 +158,7 @@ export function Dashboard() {
                     {t.val}
                   </span>
                 </div>
+                <ScoreNotes notes={s.notes} />
                 <div style={{ flex: 1, minWidth: 30 }} />
                 <button className="lane-note-btn" onClick={() => setNoteFor({ id: s.athleteId, name: s.athlete.name })}>
                   Note

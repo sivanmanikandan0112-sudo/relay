@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { plainSignal, resolveStatus, type SignalBreakdown } from "./readiness.js";
+import { plainSignal, resolveStatus, scoreNotes, type SignalBreakdown } from "./readiness.js";
 
 describe("resolveStatus", () => {
   it("returns the score-driven band when there's no injury on file", () => {
@@ -105,5 +105,48 @@ describe("plainSignal", () => {
       expect(() => plainSignal("Jamie Lee", "BACK_OFF", signals, 4)).not.toThrow();
       expect(plainSignal("Jamie Lee", "BACK_OFF", signals, 4)).toContain("training load has climbed");
     });
+  });
+});
+
+describe("scoreNotes", () => {
+  const base = { status: "FRESH" as const, hasEnoughHistory: true, daysSinceLastRun: 0, signals: NO_SIGNAL };
+  const spike: SignalBreakdown = { zLoad: 2.33, zEffortCost: 0, zWellDaily: -2 };
+  const kinds = (input: Parameters<typeof scoreNotes>[0]) => scoreNotes(input).map((n) => n.kind);
+
+  it("says nothing for an ordinary athlete", () => {
+    expect(scoreNotes(base)).toEqual([]);
+  });
+
+  it("flags missing runs from 5 days on, naming the count, and handles no runs at all", () => {
+    expect(scoreNotes({ ...base, daysSinceLastRun: 4 })).toEqual([]);
+    expect(scoreNotes({ ...base, daysSinceLastRun: 5 })[0].label).toBe("No runs logged in 5 days");
+    expect(scoreNotes({ ...base, daysSinceLastRun: null })[0].label).toBe("No runs logged recently");
+  });
+
+  it("flags a load spike that good wellness is offsetting", () => {
+    const [note] = scoreNotes({ ...base, status: "EASE_BACK", signals: spike });
+    expect(note).toMatchObject({ kind: "high-signal", label: "Training load well above normal" });
+    expect(kinds({ ...base, signals: { ...spike, zLoad: 1.99 } })).toEqual([]);
+  });
+
+  it("doesn't repeat a high signal that already put the athlete at Back off", () => {
+    expect(kinds({ ...base, status: "BACK_OFF", signals: spike })).toEqual([]);
+  });
+
+  it("never treats a strongly good signal as a warning", () => {
+    expect(kinds({ ...base, signals: { zLoad: -4, zEffortCost: -4, zWellDaily: -4 } })).toEqual([]);
+  });
+
+  it("stays quiet for injured/return-protocol athletes and before there's enough history", () => {
+    const loud = { ...base, daysSinceLastRun: 12, signals: spike };
+    expect(kinds(loud)).toEqual(["high-signal", "no-runs"]);
+    expect(kinds({ ...loud, status: "INJURED" })).toEqual([]);
+    expect(kinds({ ...loud, status: "RETURN_PROTOCOL" })).toEqual([]);
+    expect(kinds({ ...loud, hasEnoughHistory: false })).toEqual([]);
+  });
+
+  it("the Fresh summary doesn't call an athlete steady while one signal is very high", () => {
+    expect(plainSignal("Jamie Lee", "FRESH", spike, 4.5)).toContain("training load has climbed");
+    expect(plainSignal("Jamie Lee", "FRESH", spike, 4.5)).not.toContain("steady");
   });
 });

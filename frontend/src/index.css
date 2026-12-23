@@ -256,6 +256,18 @@ h1.page-title {
 .lane-readiness-num { display: flex; flex-direction: column; align-items: center; line-height: 1; }
 .lane-readiness-num .val { font-family: var(--font-display); font-weight: 700; font-size: 19px; }
 .lane-readiness-num .lbl { font-family: var(--font-mono); font-size: 7.5px; color: var(--text-faint); letter-spacing: .3px; }
+.score-notes { display: flex; flex-direction: column; gap: 4px; }
+.score-note { font-size: 12px; color: var(--gold); line-height: 1.45; }
+.score-note-detail { display: block; color: var(--text-dim); }
+.brief-card .score-notes, .drawer-panel .score-notes { margin-bottom: 12px; }
+.drawer-panel .score-notes { margin-top: 10px; }
+.brief-watch { margin-top: 18px; }
+.brief-watch-row {
+  display: flex; align-items: baseline; gap: 4px 14px; flex-wrap: wrap; width: 100%; margin-top: 8px; padding: 11px 14px; text-align: left;
+  color: inherit; font: inherit; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; cursor: pointer;
+}
+.brief-watch-row:hover { border-color: var(--border-2); }
+.brief-watch-row .name { font-family: var(--font-display); font-weight: 500; font-size: 15px; min-width: 130px; }
 .lane-status-label { font-family: var(--font-display); font-weight: 600; font-size: 13px; letter-spacing: .6px; text-transform: uppercase; }
 .lane-trend { display: flex; align-items: center; gap: 5px; min-width: 74px; font-family: var(--font-display); }
 .lane-trend .arrow { font-size: 17px; }
