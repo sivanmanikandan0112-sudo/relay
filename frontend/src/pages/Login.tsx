@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { renderGoogleButton } from "../lib/google";
+import { LegalNotice } from "../components/LegalNotice";
 
 const GOOGLE_CONFIGURED = !!import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
@@ -157,6 +158,7 @@ export function Login() {
         <Link to="/join" style={{ fontSize: 12.5, color: "var(--text-dim)", textAlign: "center" }}>
           New athlete? Join with your school code
         </Link>
+        <LegalNotice action="signing in" />
       </form>
     </div>
   );

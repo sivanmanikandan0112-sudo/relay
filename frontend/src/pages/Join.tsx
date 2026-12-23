@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { api, type Gender } from "../lib/api";
+import { LegalNotice } from "../components/LegalNotice";
 
 // Same options/order as GenderGate.tsx -- an athlete who comes in
 // through /join answers this once, here, instead of hitting the
@@ -201,6 +202,7 @@ export function Join() {
           />
         </label>
         {submitError && <p className="error">{submitError}</p>}
+        <LegalNotice action="sending this request" />
         <button className="btn-primary" type="submit" disabled={submitting}>
           {submitting ? "Sending…" : "Send request"}
         </button>

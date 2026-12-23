@@ -18,6 +18,7 @@ import { ForgotPassword } from "./pages/ForgotPassword";
 import { ResetPassword } from "./pages/ResetPassword";
 import { AcceptInvite } from "./pages/AcceptInvite";
 import { DataPolicy } from "./pages/DataPolicy";
+import { Terms } from "./pages/Terms";
 import { AdminOverview } from "./pages/admin/AdminOverview";
 import { AdminCoaches } from "./pages/admin/AdminCoaches";
 import { AdminCoachDetail } from "./pages/admin/AdminCoachDetail";
@@ -61,6 +62,10 @@ export default function App() {
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/accept-invite/:token" element={<AcceptInvite />} />
         <Route path="/data-policy" element={<DataPolicy />} />
+        <Route path="/terms" element={<Terms />} />
+        {/* Conventional aliases -- district vetting forms and reviewers often type these directly. */}
+        <Route path="/privacy" element={<Navigate to="/data-policy" replace />} />
+        <Route path="/terms-of-service" element={<Navigate to="/terms" replace />} />
         <Route
           element={
             <RequireAuth>

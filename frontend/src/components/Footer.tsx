@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-const SUPPORT_EMAIL = "relaycoach.app@gmail.com";
+export const SUPPORT_EMAIL = "relaycoach.app@gmail.com";
 
 // Shared between Layout.tsx (every authenticated page, coach or athlete)
 // and Home.tsx (the public landing page, before anyone's signed in) --
@@ -14,6 +14,8 @@ export function Footer() {
   return (
     <footer className="app-footer">
       Found a bug, have a question, or an idea? <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+      {" · "}
+      <Link to="/terms">Terms</Link>
       {" · "}
       <Link to="/data-policy">Data &amp; privacy</Link>
     </footer>

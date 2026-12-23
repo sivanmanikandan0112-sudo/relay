@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, type Gender, type InviteDetails } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
+import { LegalNotice } from "../components/LegalNotice";
 
 // Same options/order as GenderGate.tsx and Join.tsx -- an invited
 // athlete answers this once, here, instead of hitting the post-login
@@ -207,6 +208,7 @@ export function AcceptInvite() {
           <input value={confirm} onChange={(e) => setConfirm(e.target.value)} type="password" required />
         </label>
         {error && <p className="error">{error}</p>}
+        <LegalNotice action="creating your account" />
         <button className="btn-primary" type="submit" disabled={submitting}>
           {submitting ? "Creating your account…" : "Create account & sign in"}
         </button>

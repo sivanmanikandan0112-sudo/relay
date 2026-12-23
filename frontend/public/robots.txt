@@ -3,5 +3,6 @@ Disallow: /
 Allow: /$
 Allow: /join$
 Allow: /data-policy$
+Allow: /terms$
 
 Sitemap: https://relaycoach.app/sitemap.xml
