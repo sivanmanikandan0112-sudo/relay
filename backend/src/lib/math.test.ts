@@ -91,7 +91,7 @@ describe("§6 general z-score framework", () => {
 });
 
 describe("§6.1 effort cost / efficiency", () => {
-  it("(duration / distance) / RPE, worked example: μ=60, σ=3, recent=66 -> z=+2", () => {
+  it("z-score, worked example: μ=60, σ=3, recent=66 -> z=+2", () => {
     // Constructed so the baseline's own mean/sd are exactly 60 and 3.
     const baseline = [57, 63, 57, 63];
     expect(mean(baseline)).toBeCloseTo(60, 10);
@@ -100,9 +100,24 @@ describe("§6.1 effort cost / efficiency", () => {
     expect(zScore(recent, baseline)).toBeCloseTo(2, 6);
   });
 
-  it("computes effort cost as pace normalized by RPE", () => {
-    // 30 min over 5 miles at RPE 3 -> (30/5)/3 = 2
-    expect(effortCost(30, 5, 3)).toBeCloseTo(2, 10);
+  it("computes effort cost as pace times RPE", () => {
+    // 30 min over 5 miles at RPE 3 -> (30/5)*3 = 18
+    expect(effortCost(30, 5, 3)).toBeCloseTo(18, 10);
+  });
+
+  it("rises when the same pace feels harder, and falls when it feels easier", () => {
+    // 6 miles at 7:00 pace, differing only in how hard it felt
+    expect(effortCost(42, 6, 5)).toBeGreaterThan(effortCost(42, 6, 2));
+  });
+
+  it("rises when the pace is slower at the same RPE", () => {
+    expect(effortCost(45, 6, 4)).toBeGreaterThan(effortCost(42, 6, 4));
+  });
+
+  it("gives a harder-feeling run at the same pace a positive (worse) z", () => {
+    const baseline = [[9, 4], [9.1, 3], [8.9, 5], [9, 4], [9.1, 4], [9, 3]].map(([pace, rpe]) => effortCost(pace * 5, 5, rpe));
+    expect(zScore(effortCost(45, 5, 5), baseline)).toBeGreaterThan(0);
+    expect(zScore(effortCost(45, 5, 3), baseline)).toBeLessThan(0);
   });
 
   it("only counts easy/steady runs (RPE at or below the easy threshold) with a distance on file", () => {

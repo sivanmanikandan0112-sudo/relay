@@ -92,9 +92,15 @@ export function isEasyRun(rpe: number, distanceMiles: number | null | undefined)
   return rpe <= EASY_RPE_THRESHOLD && distanceMiles != null && distanceMiles > 0;
 }
 
-/** effort cost = (duration / distance) / RPE -- pace normalized by how hard it felt. */
+/**
+ * effort cost = (duration / distance) * RPE -- pace scaled by how hard it felt.
+ * Multiplied, not divided: slower at the same effort and harder at the same
+ * pace both have to raise it, so that a positive z always reads as worse. The
+ * original notes divided by RPE, which got the second case backwards (see
+ * docs/math-behind-relay.md §6).
+ */
 export function effortCost(durationMin: number, distanceMiles: number, rpe: number): number {
-  return durationMin / distanceMiles / rpe;
+  return (durationMin / distanceMiles) * rpe;
 }
 
 // ---------------------------------------------------------------------

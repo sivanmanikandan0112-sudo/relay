@@ -151,12 +151,19 @@ out — since judging a value partly against itself understates how unusual it i
 
 The three stats the notes apply this to:
 
-1. **Effort cost / efficiency** — `(duration / distance) / RPE`, i.e. pace normalized by how hard
-   it felt, tracked only on easy/steady aerobic runs (where pace-vs-effort is actually meaningful,
+1. **Effort cost / efficiency** — `(duration / distance) × RPE`, i.e. pace scaled by how hard it
+   felt, tracked only on easy/steady aerobic runs (where pace-vs-effort is actually meaningful,
    unlike intervals). `z = (effort_cost_recent − μ) / σ`. Worked example: μ = 60, σ = 3,
    recent = 66 → z = 2.
 
-   **In code:** `effortCost` computes the ratio; `isEasyRun` decides which runs count. The notes
+   **Correction to the notes:** the handwritten derivation divides by RPE instead of multiplying.
+   That handles a slower pace at the same effort, but gets the other half backwards: the same 7:00
+   pace gives 7 / 5 = 1.4 when it feels like a 5 and 7 / 2 = 3.5 when it feels like a 2, so an easy
+   run that felt *harder* read as an improvement. That breaks the notes' own rule that a positive z
+   always means worse. Multiplying gives 35 and 14, which rises in both cases. The z-score step and
+   the worked example above are unaffected. The app divided by RPE until December 2026.
+
+   **In code:** `effortCost` computes the product; `isEasyRun` decides which runs count. The notes
    describe "easy/steady" as something a coach would judge by eye — the code approximates it with
    `EASY_RPE_THRESHOLD = 5`: a logged RPE at or below 5 counts as easy, matching the RPE scale
    already collected on every run, rather than trying to parse the free-text run title.
@@ -327,7 +334,7 @@ model runs, using placeholder constants instead of ones learned from data":
 | EWMA acute (7d) / chronic (28d) load, λ = 2/(N+1) | ✅ implemented (`ewmaSeries`, `ACUTE_LAMBDA`/`CHRONIC_LAMBDA`) |
 | Load ratio = acute / chronic | ✅ implemented (`acwr`) |
 | Skip fixed Gabbett ACWR bands in favor of z-scoring | ✅ implemented — the bands aren't used anywhere |
-| Per-athlete z-scored effort cost / efficiency | ✅ implemented (`effortCost`, `isEasyRun`, `zScore`) |
+| Per-athlete z-scored effort cost / efficiency | ✅ implemented, with RPE multiplied rather than divided — see §6 (`effortCost`, `isEasyRun`, `zScore`) |
 | Per-athlete z-scored wellness (sign-flipped) | ✅ implemented (`wellDaily`, `zScore`, flipped in `scoring.ts`) |
 | z-scored load, centered on a fixed 1.0 | ✅ implemented (`zLoad`) |
 | Weighted composite `C` of the 3 z-scores | ✅ implemented (`composite`, `COMPOSITE_WEIGHTS`) |
