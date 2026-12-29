@@ -210,3 +210,45 @@ describe("GET /api/training-load/athlete/:athleteId", () => {
     expect(Array.isArray(res.body)).toBe(true);
   });
 });
+
+describe("load ratio for athletes without a full history", () => {
+  const addRuns = (athleteId: string, daysBack: number[]) =>
+    prisma.trainingLoad.createMany({
+      data: daysBack.map((d) => ({ athleteId, runType: "Easy", distanceMiles: 5, durationMin: 45, rpe: 4, load: 180, date: daysAgo(d) })),
+    });
+  const range = (from: number, to: number) => Array.from({ length: from - to + 1 }, (_, i) => from - i);
+  const addCheckins = async (athleteId: string) => {
+    for (const d of range(21, 0)) {
+      const date = daysAgo(d);
+      const day = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+      await prisma.wellnessEntry.create({ data: { athleteId, day, date, sleep: 4, soreness: 2, mood: 4, energy: 4, motivation: 4 } });
+    }
+  };
+
+  it("a new athlete training identically every day isn't flagged once scoring starts", async () => {
+    const { athlete } = await createAthlete({ username: "ath.new.steady", firstName: "New", lastName: "Steady", squad: "GIRLS" });
+    await addRuns(athlete.id, range(15, 0));
+    const b = await computeReadinessBreakdown(athlete.id);
+    expect(b.hasEnoughHistory).toBe(true);
+    expect(b.acwr).toBeCloseTo(1, 5);
+    expect(b.status).toBe("FRESH");
+  });
+
+  it("a first run after three weeks of check-ins alone isn't a spike", async () => {
+    const { athlete } = await createAthlete({ username: "ath.new.late", firstName: "Late", lastName: "Logger", squad: "GIRLS" });
+    await addCheckins(athlete.id);
+    await addRuns(athlete.id, [0]);
+    const b = await computeReadinessBreakdown(athlete.id);
+    expect(b.acwr).toBeCloseTo(1, 5);
+    expect(b.status).toBe("FRESH");
+  });
+
+  it("someone back from 100+ days off is still flagged: their gap is real rest, not missing history", async () => {
+    const { athlete } = await createAthlete({ username: "ath.comeback", firstName: "Come", lastName: "Back", squad: "GIRLS" });
+    await addCheckins(athlete.id);
+    await addRuns(athlete.id, [...range(130, 110), ...range(4, 0)]);
+    const b = await computeReadinessBreakdown(athlete.id);
+    expect(b.acwr).toBeGreaterThan(1.5);
+    expect(b.status).toBe("BACK_OFF");
+  });
+});

@@ -159,7 +159,7 @@ const ROSTER: AthleteSpec[] = [
       { miles: 25, runs: 6, hardRpe: 7, easyRpe: 4, wellness: 4.3, soreness: 1.8, checkin: 1 },
       [2, { miles: 27, wellness: 4.1 }],
       [1, { miles: 32, hardRpe: 8, wellness: 3.7, soreness: 2.6 }],
-      [0, { miles: 52.5, hardRpe: 9, wellness: 3.1, soreness: 3.7, easyPaceMult: 1.02 }]
+      [0, { miles: 53.1, hardRpe: 9, wellness: 3.1, soreness: 3.7, easyPaceMult: 1.02 }]
     ),
     finalEasyPaceMult: 1.043,
     today: { sleep: 3, mood: 3, energy: 3, motivation: 2, soreness: 4, msg: "Legs felt heavy from the first mile — my easy pace felt like tempo." },

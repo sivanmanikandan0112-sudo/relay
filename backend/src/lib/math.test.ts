@@ -12,6 +12,7 @@ import {
   effortCost,
   ewmaLambda,
   ewmaSeries,
+  ewmaWarmup,
   getDataPhase,
   isEasyRun,
   isExcluded,
@@ -54,6 +55,32 @@ describe("§4 EWMA", () => {
     const acute = ewmaSeries(days, ACUTE_LAMBDA);
     const chronic = ewmaSeries(days, CHRONIC_LAMBDA);
     expect(acute).toBeGreaterThan(chronic);
+  });
+});
+
+describe("§4 EWMA warm-up correction for new athletes", () => {
+  const ratio = (days: number[]) =>
+    acwr(
+      ewmaSeries(days, ACUTE_LAMBDA) / ewmaWarmup(days.length, ACUTE_LAMBDA),
+      ewmaSeries(days, CHRONIC_LAMBDA) / ewmaWarmup(days.length, CHRONIC_LAMBDA)
+    );
+
+  it("identical training every day reads as exactly 1.0 from the first day on", () => {
+    for (const days of [1, 7, 14, 15, 28, 90]) expect(ratio(new Array(days).fill(200))).toBeCloseTo(1, 10);
+  });
+
+  it("recovers the true average load, not just the ratio", () => {
+    expect(ewmaSeries(new Array(15).fill(200), CHRONIC_LAMBDA)).toBeLessThan(140); // uncorrected
+    expect(ewmaSeries(new Array(15).fill(200), CHRONIC_LAMBDA) / ewmaWarmup(15, CHRONIC_LAMBDA)).toBeCloseTo(200, 8);
+  });
+
+  it("still shows a real spike in a new athlete", () => {
+    expect(ratio([...new Array(14).fill(200), ...new Array(7).fill(400)])).toBeGreaterThan(1.2);
+  });
+
+  it("all but disappears once there's a full lookback of history, and is safe with no runs", () => {
+    expect(ewmaWarmup(91, CHRONIC_LAMBDA)).toBeGreaterThan(0.998);
+    expect(ewmaWarmup(0, CHRONIC_LAMBDA)).toBe(1);
   });
 });
 

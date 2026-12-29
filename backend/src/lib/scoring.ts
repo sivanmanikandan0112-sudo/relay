@@ -15,6 +15,7 @@ import {
   currentIsoWeek,
   effortCost,
   ewmaSeries,
+  ewmaWarmup,
   isEasyRun,
   isExcluded,
   logisticRisk,
@@ -79,7 +80,7 @@ export async function computeReadinessBreakdown(athleteId: string, now: Date = n
   const loadLookbackStart = new Date(now.getTime() - LOAD_LOOKBACK_DAYS * 86400000);
   const statsLookbackStart = new Date(now.getTime() - STATS_LOOKBACK_DAYS * 86400000);
 
-  const [loadHistory, wellnessHistory, injuries] = await Promise.all([
+  const [loadHistory, wellnessHistory, injuries, firstRun] = await Promise.all([
     prisma.trainingLoad.findMany({
       where: { athleteId, date: { gte: loadLookbackStart, lte: now } },
       orderBy: { date: "asc" },
@@ -94,6 +95,13 @@ export async function computeReadinessBreakdown(athleteId: string, now: Date = n
     // history, backfills) so an injury can't override weeks before it
     // actually started.
     prisma.injury.findMany({ where: { athleteId, startDate: { lte: now } }, orderBy: { startDate: "desc" } }),
+    // First run EVER, not just in the lookback: someone back from 100+ days
+    // off isn't new, and their comeback should still read as a real spike.
+    prisma.trainingLoad.findFirst({
+      where: { athleteId, date: { lte: now } },
+      orderBy: { date: "asc" },
+      select: { date: true },
+    }),
   ]);
 
   const activeInjury = injuries.some((i) => i.status === "ACTIVE");
@@ -101,10 +109,12 @@ export async function computeReadinessBreakdown(athleteId: string, now: Date = n
   const exclusions = baselineExclusionRanges(injuries, now);
 
   // §3-4: acute/chronic load as an EWMA over the full lookback series, not
-  // a plain windowed average -- see math.ts's ewmaSeries.
+  // a plain windowed average -- see math.ts's ewmaSeries. Each is corrected
+  // for the days before the athlete's first run (see ewmaWarmup).
   const dailyLoads = buildDailySeries(loadHistory, loadLookbackStart, now);
-  const acuteLoad = ewmaSeries(dailyLoads, ACUTE_LAMBDA);
-  const chronicLoad = ewmaSeries(dailyLoads, CHRONIC_LAMBDA);
+  const loadDays = firstRun ? buildDailySeries([], firstRun.date, now).length : 0;
+  const acuteLoad = ewmaSeries(dailyLoads, ACUTE_LAMBDA) / ewmaWarmup(loadDays, ACUTE_LAMBDA);
+  const chronicLoad = ewmaSeries(dailyLoads, CHRONIC_LAMBDA) / ewmaWarmup(loadDays, CHRONIC_LAMBDA);
   const acwrValue = acwr(acuteLoad, chronicLoad);
 
   // §6.1: effort cost, easy/steady runs only, athlete's own trailing

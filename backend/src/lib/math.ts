@@ -25,8 +25,8 @@ export const CHRONIC_LAMBDA = ewmaLambda(CHRONIC_WINDOW_DAYS); // ~0.0690
  * Runs the recursion EWMA_today = λ·L_today + (1-λ)·EWMA_yesterday across a
  * sequence of daily loads (oldest first, one entry per calendar day, 0 on
  * rest days) and returns the final value. Starts from an implicit EWMA of 0
- * before the series begins, so a long-enough series (see CHRONIC_LOOKBACK_DAYS
- * in scoring.ts) is effectively fully converged by the time it reaches "today".
+ * before the series begins, so on its own it reads low until the series is
+ * long enough to converge -- see ewmaWarmup below, which corrects for that.
  */
 export function ewmaSeries(dailyLoads: number[], lambda: number): number {
   let ewma = 0;
@@ -34,6 +34,19 @@ export function ewmaSeries(dailyLoads: number[], lambda: number): number {
     ewma = lambda * load + (1 - lambda) * ewma;
   }
   return ewma;
+}
+
+/**
+ * The share of an EWMA's total weight that falls on the last `days` days:
+ * 1 - (1-λ)^days. Dividing ewmaSeries by this removes the bias of starting
+ * from 0, so days before an athlete's first logged run read as "unknown"
+ * instead of as rest. Without it the slow chronic average lags the acute one
+ * for weeks, and a new athlete training identically every day reads as a load
+ * spike (ACWR 1.50 on day 15). Approaches 1 as history builds, so it makes no
+ * practical difference to an established athlete.
+ */
+export function ewmaWarmup(days: number, lambda: number): number {
+  return days > 0 ? 1 - (1 - lambda) ** days : 1;
 }
 
 // ---------------------------------------------------------------------

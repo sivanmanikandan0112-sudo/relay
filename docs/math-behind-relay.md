@@ -98,9 +98,24 @@ showing a load spike moving through both EWMAs at their respective rates (`proof
 `ewmaSeries` (the recursion itself) all live in [`math.ts`](../backend/src/lib/math.ts) and are
 unit-tested against the λ values and the recursion's behavior on a flat series and a spike.
 `recomputeReadiness` in `scoring.ts` runs `ewmaSeries` over the **full 90-day daily series** from
-§2 for both the acute and chronic `λ` — not just the last 7 or 28 days — so each EWMA is fully
-converged (any residual bias from starting the recursion at 0 is under 0.3% after 90 days) rather
-than restarting cold at the edge of its own window.
+§2 for both the acute and chronic `λ` — not just the last 7 or 28 days — rather than restarting cold
+at the edge of its own window.
+
+**Warm-up correction:** the recursion starts from 0, which treats the days before an athlete joined
+as rest. The slow chronic average takes weeks to climb out of that, so until December 2026 a new
+athlete training identically every day read as a load spike: 1.50 on day 15, when scoring starts,
+instead of 1.0. Each EWMA is now divided by the share of its weight that falls on the `n` days since
+the athlete's first logged run (`ewmaWarmup`):
+
+```
+corrected EWMA = EWMA / (1 − (1 − λ)ⁿ)
+```
+
+Identical daily training now gives exactly 1.0 from day one. The divisor approaches 1 as history
+builds (0.998 for the chronic average at 90 days), so established athletes are unaffected in
+practice. `n` counts from the first run *ever*, not the first in the lookback, so someone returning
+from months off still reads as a real spike. The limit of this: with no earlier runs to compare
+against, a true beginner and a fit runner who just joined both start out neutral.
 
 ## 5. Interpreting the ACWR
 
@@ -331,7 +346,7 @@ model runs, using placeholder constants instead of ones learned from data":
 |---|---|
 | Session load = RPE × duration | ✅ implemented exactly (`TrainingLoad.load`) |
 | Riemann-sum daily load accumulation | ✅ implemented (`buildDailySeries`) |
-| EWMA acute (7d) / chronic (28d) load, λ = 2/(N+1) | ✅ implemented (`ewmaSeries`, `ACUTE_LAMBDA`/`CHRONIC_LAMBDA`) |
+| EWMA acute (7d) / chronic (28d) load, λ = 2/(N+1) | ✅ implemented, plus a warm-up correction for new athletes — see §4 (`ewmaSeries`, `ewmaWarmup`, `ACUTE_LAMBDA`/`CHRONIC_LAMBDA`) |
 | Load ratio = acute / chronic | ✅ implemented (`acwr`) |
 | Skip fixed Gabbett ACWR bands in favor of z-scoring | ✅ implemented — the bands aren't used anywhere |
 | Per-athlete z-scored effort cost / efficiency | ✅ implemented, with RPE multiplied rather than divided — see §6 (`effortCost`, `isEasyRun`, `zScore`) |
